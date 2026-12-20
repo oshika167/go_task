@@ -15,6 +15,21 @@ type TaskManager struct {
 	NextID int
 }
 
+type MyError struct {
+	ID int
+}
+
+type ErrorMessage struct{}
+
+// fmt.Sprintf() 是 Go 标准库 fmt 提供的一个函数，作用是：按照指定格式，把变量的值填入字符串，并返回生成后的字符串。
+func (e MyError) Error() string {
+	return fmt.Sprintf("任务 ID %d 不存在", e.ID)
+}
+
+func (t ErrorMessage) Error() string {
+	return "不允许添加空标题"
+}
+
 // func addTask(tasks []Task, manager *TaskManager, title string) []Task {
 // 	id := manager.NextID
 // 	task := Task{id, title, false}
@@ -23,11 +38,16 @@ type TaskManager struct {
 // 	return tasks
 // }
 
-func (m *TaskManager) AddTask(title string) {
-	id := m.NextID
-	task := Task{id, title, false}
-	m.Tasks = append(m.Tasks, task)
-	m.NextID += 1
+func (m *TaskManager) AddTask(title string) error {
+	if len(title) > 0 {
+		id := m.NextID
+		task := Task{id, title, false}
+		m.Tasks = append(m.Tasks, task)
+		m.NextID += 1
+		return nil
+	} else {
+		return ErrorMessage{}
+	}
 }
 
 // func deleteTask(tasks []Task, id int) []Task {
@@ -40,13 +60,15 @@ func (m *TaskManager) AddTask(title string) {
 // 	return tasks
 // }
 
-func (m *TaskManager) DeleteTask(id int) {
+// 返回error而不是MyError，后者包含在前者范围内，假设改成MyError，另一种实现了error接口的类型就无法在此处使用
+func (m *TaskManager) DeleteTask(id int) error {
 	for i, task := range m.Tasks {
 		if task.ID == id {
 			m.Tasks = append(m.Tasks[:i], m.Tasks[i+1:]...)
-			return
+			return nil
 		}
 	}
+	return MyError{ID: id}
 }
 
 // func listTasks(tasks []Task) {
@@ -69,31 +91,37 @@ func (m *TaskManager) ListTasks() {
 	}
 }
 
-func (m *TaskManager) MarkDone(id int) {
+func (m *TaskManager) MarkDone(id int) error {
 	for i := range m.Tasks {
 		if m.Tasks[i].ID == id {
 			m.Tasks[i].Done = true
-			return
+			return nil
 		}
 	}
+	return MyError{ID: id}
 }
 
-func (m *TaskManager) MarkUndone(id int) {
+func (m *TaskManager) MarkUndone(id int) error {
 	for i := range m.Tasks {
 		if m.Tasks[i].ID == id {
 			m.Tasks[i].Done = false
-			return
+			return nil
 		}
 	}
+	return MyError{ID: id}
 }
 
-func (m *TaskManager) UpdateTask(id int, newTitle string) {
+func (m *TaskManager) UpdateTask(id int, newTitle string) error {
+	if len(newTitle) == 0 {
+		return ErrorMessage{}
+	}
 	for i := range m.Tasks {
 		if m.Tasks[i].ID == id {
 			m.Tasks[i].Title = newTitle
-			return
+			return nil
 		}
 	}
+	return MyError{ID: id}
 }
 
 func (m *TaskManager) GetTask(id int) (Task, bool) {
